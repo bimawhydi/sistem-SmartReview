@@ -78,6 +78,7 @@ def get_theme_tokens(mode: str):
             "grid": "rgba(255, 255, 255, 0.08)",
             "hero_gradient": "linear-gradient(135deg, rgba(245,197,92,.18), rgba(125,167,255,.10) 46%, rgba(46,211,162,.10))",
         }
+
     return {
         "mode": "light",
         "bg": "#F7F3EA",
@@ -245,17 +246,12 @@ def inject_css(theme):
                 font-size: .9rem;
             }}
 
-            .glass-card, .input-panel, .chart-card {{
+            .glass-card, .chart-card {{
                 border: 1px solid var(--border-soft);
                 border-radius: 24px;
                 background: var(--surface);
                 box-shadow: 0 18px 60px var(--shadow);
                 backdrop-filter: blur(16px);
-            }}
-
-            .input-panel {{
-                padding: 1.2rem 1.2rem .9rem;
-                margin: .8rem 0 1.2rem;
             }}
 
             .section-title {{
@@ -677,6 +673,7 @@ def buat_wordcloud(text_data, theme_mode="Dark"):
         max_words=140,
         collocations=False,
     ).generate(text_data)
+
     fig, ax = plt.subplots(figsize=(11, 5.2))
     fig.patch.set_alpha(0)
     ax.imshow(wc, interpolation="bilinear")
@@ -706,6 +703,7 @@ def metric_card(label, value, note, accent="gold"):
         "rose": "rgba(255,100,124,.22)",
         "blue": "rgba(125,167,255,.22)",
     }.get(accent, "rgba(245,197,92,.24)")
+
     st.markdown(
         f"""
         <div class="metric-card" style="--accent-glow:{glow};">
@@ -737,6 +735,7 @@ def truncate_text(value, limit=180):
 
 def render_review_table(df):
     view = df.copy()
+
     if "Tanggal" in view.columns:
         view["Tanggal"] = pd.to_datetime(view["Tanggal"], errors="coerce").dt.strftime("%d %b %Y %H:%M")
         view["Tanggal"] = view["Tanggal"].fillna("-")
@@ -746,6 +745,7 @@ def render_review_table(df):
     view = view[columns].head(300)
 
     header_html = "".join(f"<th>{html.escape(col)}</th>" for col in columns)
+
     rows = []
     for _, row in view.iterrows():
         cells = []
@@ -770,11 +770,13 @@ def render_review_table(df):
         '</table>'
         '</div>'
     )
+
     st.markdown(table_html, unsafe_allow_html=True)
 
 
 def make_sentiment_donut(df, theme):
     summary = df.groupby("Sentimen", as_index=False).size().rename(columns={"size": "Jumlah"})
+
     chart = (
         alt.Chart(summary)
         .mark_arc(innerRadius=78, cornerRadius=8, padAngle=0.035)
@@ -792,9 +794,17 @@ def make_sentiment_donut(df, theme):
         )
         .properties(height=330, background="transparent")
         .configure_view(strokeWidth=0)
-        .configure_axis(labelColor=theme["muted"], titleColor=theme["text"], gridColor=theme["grid"])
-        .configure_legend(labelColor=theme["muted"], titleColor=theme["text"])
+        .configure_axis(
+            labelColor=theme["muted"],
+            titleColor=theme["text"],
+            gridColor=theme["grid"],
+        )
+        .configure_legend(
+            labelColor=theme["muted"],
+            titleColor=theme["text"],
+        )
     )
+
     return chart
 
 
@@ -804,6 +814,7 @@ def make_trend_chart(df, theme):
         .size()
         .reset_index(name="Jumlah")
     )
+
     chart = (
         alt.Chart(daily)
         .mark_line(point=alt.OverlayMarkDef(size=72, filled=True), strokeWidth=3)
@@ -822,9 +833,17 @@ def make_trend_chart(df, theme):
         )
         .properties(height=330, background="transparent")
         .configure_view(strokeWidth=0)
-        .configure_axis(labelColor=theme["muted"], titleColor=theme["text"], gridColor=theme["grid"])
-        .configure_legend(labelColor=theme["muted"], titleColor=theme["text"])
+        .configure_axis(
+            labelColor=theme["muted"],
+            titleColor=theme["text"],
+            gridColor=theme["grid"],
+        )
+        .configure_legend(
+            labelColor=theme["muted"],
+            titleColor=theme["text"],
+        )
     )
+
     return chart
 
 
@@ -837,13 +856,23 @@ if "analysis_result" not in st.session_state:
 with st.sidebar:
     st.markdown("### ✨ SmartReview")
     st.caption("AI sentiment dashboard untuk ulasan Google Play Store.")
-    mode = st.radio("Mode Tampilan", ["Dark", "Light"], horizontal=True, index=0)
+
+    mode = st.radio(
+        "Mode Tampilan",
+        ["Dark", "Light"],
+        horizontal=True,
+        index=0,
+    )
+
     st.divider()
+
     st.markdown("#### Status Sistem")
+
     if model and vectorizer:
         st.success("Model AI siap digunakan")
     else:
         st.error("Model AI belum terbaca")
+
     st.markdown(
         """
         <div class="small-muted">
@@ -895,39 +924,47 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-with st.container():
-    st.markdown('<div class="input-panel">', unsafe_allow_html=True)
-    col1, col2, col3 = st.columns([3.2, 1.2, 1.35])
-    with col1:
-        input_url = st.text_input(
-            "Link Google Play Store",
-            placeholder="https://play.google.com/store/apps/details?id=com.gojek.app",
-            label_visibility="visible",
-        )
-    with col2:
-        jumlah_review = st.number_input(
-            "Jumlah Data",
-            min_value=20,
-            max_value=2000,
-            value=100,
-            step=10,
-        )
-    with col3:
-        st.write("")
-        st.write("")
-        tombol = st.button("Analisa Sekarang", type="primary", use_container_width=True)
-    st.markdown('</div>', unsafe_allow_html=True)
+# Catatan:
+# Jangan membungkus st.columns, st.text_input, st.number_input, dan st.button
+# dengan <div> HTML manual, karena bisa menyebabkan munculnya kotak kosong.
+col1, col2, col3 = st.columns([3.2, 1.2, 1.35])
+
+with col1:
+    input_url = st.text_input(
+        "Link Google Play Store",
+        placeholder="https://play.google.com/store/apps/details?id=com.gojek.app",
+        label_visibility="visible",
+    )
+
+with col2:
+    jumlah_review = st.number_input(
+        "Jumlah Data",
+        min_value=20,
+        max_value=2000,
+        value=100,
+        step=10,
+    )
+
+with col3:
+    st.write("")
+    st.write("")
+    tombol = st.button(
+        "Analisa Sekarang",
+        type="primary",
+        use_container_width=True,
+    )
 
 # ==========================================
 # 7. LOGIKA ANALISIS
 # ==========================================
 if tombol:
     if not model or not vectorizer:
-        st.error("⚠️ File model `model_svm_cerdas.pkl` atau `vectorizer_kamus.pkl` tidak ditemukan.")
+        st.error("⚠️ File `model_svm_cerdas.pkl` atau `vectorizer_kamus.pkl` tidak ditemukan.")
     elif not input_url:
         st.warning("⚠️ Masukkan link aplikasi terlebih dahulu.")
     else:
         app_id = ambil_app_id(input_url)
+
         if not app_id:
             st.error("❌ Link tidak valid. Pastikan link memiliki parameter `id=` dari Google Play Store.")
         else:
@@ -946,10 +983,12 @@ if tombol:
                     st.warning("Belum ada review yang berhasil diambil dari aplikasi tersebut.")
                 else:
                     data_hasil = []
+
                     for item in hasil_scrape:
                         clean = bersihkan_teks(item.get("content", ""))
                         predicted = model.predict(vectorizer.transform([clean]))[0]
                         sentimen = normalize_sentiment(predicted)
+
                         data_hasil.append(
                             {
                                 "User": item.get("userName", "-"),
@@ -962,6 +1001,7 @@ if tombol:
                         )
 
                     df = pd.DataFrame(data_hasil)
+
                     st.session_state.analysis_result = {
                         "df": df,
                         "info_app": info_app,
@@ -969,7 +1009,9 @@ if tombol:
                         "jumlah_review": jumlah_review,
                         "timestamp": datetime.now().strftime("%d %B %Y, %H:%M"),
                     }
+
                     st.success("Analisis berhasil dibuat.")
+
             except Exception as e:
                 st.error(f"Terjadi kesalahan saat analisis: {e}")
 
@@ -977,6 +1019,7 @@ if tombol:
 # 8. RENDER HASIL
 # ==========================================
 result = st.session_state.analysis_result
+
 if result:
     df = result["df"].copy()
     info_app = result["info_app"]
@@ -984,8 +1027,10 @@ if result:
     total = len(df)
     pos = len(df[df["Sentimen"] == "Positif"])
     neg = len(df[df["Sentimen"] == "Negatif"])
+
     pos_pct = percent(pos, total)
     neg_pct = percent(neg, total)
+
     dominant = "Positif" if pos >= neg else "Negatif"
     dominant_pct = max(pos_pct, neg_pct)
 
@@ -1022,34 +1067,68 @@ if result:
     )
 
     c1, c2, c3, c4 = st.columns(4)
+
     with c1:
-        metric_card("Total Review", f"{total:,}".replace(",", "."), "Data ulasan dianalisis", "gold")
+        metric_card(
+            "Total Review",
+            f"{total:,}".replace(",", "."),
+            "Data ulasan dianalisis",
+            "gold",
+        )
+
     with c2:
-        metric_card("Positif", f"{pos:,}".replace(",", "."), f"{pos_pct:.1f}% dari total review", "emerald")
+        metric_card(
+            "Positif",
+            f"{pos:,}".replace(",", "."),
+            f"{pos_pct:.1f}% dari total review",
+            "emerald",
+        )
+
     with c3:
-        metric_card("Negatif", f"{neg:,}".replace(",", "."), f"{neg_pct:.1f}% dari total review", "rose")
+        metric_card(
+            "Negatif",
+            f"{neg:,}".replace(",", "."),
+            f"{neg_pct:.1f}% dari total review",
+            "rose",
+        )
+
     with c4:
-        metric_card("Dominan", dominant, f"Kekuatan sentimen {dominant_pct:.1f}%", "blue")
+        metric_card(
+            "Dominan",
+            dominant,
+            f"Kekuatan sentimen {dominant_pct:.1f}%",
+            "blue",
+        )
 
     st.markdown("<br>", unsafe_allow_html=True)
+
     tab1, tab2, tab3 = st.tabs(["📊 Dashboard", "☁️ WordCloud", "📝 Data Review"])
 
     with tab1:
         left, right = st.columns([1, 1])
+
         with left:
             st.markdown('<div class="chart-card">', unsafe_allow_html=True)
             st.markdown("#### Komposisi Sentimen")
             st.altair_chart(make_sentiment_donut(df, THEME), use_container_width=True)
-            st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown("</div>", unsafe_allow_html=True)
+
         with right:
             st.markdown('<div class="chart-card">', unsafe_allow_html=True)
             st.markdown("#### Tren Review Harian")
             st.altair_chart(make_trend_chart(df, THEME), use_container_width=True)
-            st.markdown('</div>', unsafe_allow_html=True)
+            st.markdown("</div>", unsafe_allow_html=True)
 
         if "Rating" in df.columns and df["Rating"].notna().any():
             st.markdown("#### Distribusi Rating")
-            rating_df = df.dropna(subset=["Rating"]).groupby("Rating", as_index=False).size().rename(columns={"size": "Jumlah"})
+
+            rating_df = (
+                df.dropna(subset=["Rating"])
+                .groupby("Rating", as_index=False)
+                .size()
+                .rename(columns={"size": "Jumlah"})
+            )
+
             rating_chart = (
                 alt.Chart(rating_df)
                 .mark_bar(cornerRadiusTopLeft=8, cornerRadiusTopRight=8)
@@ -1061,20 +1140,28 @@ if result:
                 )
                 .properties(height=300, background="transparent")
                 .configure_view(strokeWidth=0)
-                .configure_axis(labelColor=THEME["muted"], titleColor=THEME["text"], gridColor=THEME["grid"])
+                .configure_axis(
+                    labelColor=THEME["muted"],
+                    titleColor=THEME["text"],
+                    gridColor=THEME["grid"],
+                )
             )
+
             st.altair_chart(rating_chart, use_container_width=True)
 
     with tab2:
         wc_pos = " ".join(df[df["Sentimen"] == "Positif"]["Review Bersih"].dropna())
         wc_neg = " ".join(df[df["Sentimen"] == "Negatif"]["Review Bersih"].dropna())
+
         col_w1, col_w2 = st.columns(2)
+
         with col_w1:
             st.markdown("#### Review Positif")
             if wc_pos.strip():
                 st.pyplot(buat_wordcloud(wc_pos, THEME["mode"]), use_container_width=True)
             else:
                 st.info("Belum ada kata yang cukup untuk wordcloud positif.")
+
         with col_w2:
             st.markdown("#### Review Negatif")
             if wc_neg.strip():
@@ -1088,9 +1175,13 @@ if result:
             options=sorted(df["Sentimen"].unique()),
             default=sorted(df["Sentimen"].unique()),
         )
+
         filtered_df = df[df["Sentimen"].isin(filter_sentimen)] if filter_sentimen else df
+
         render_review_table(filtered_df.sort_values("Tanggal", ascending=False))
+
         csv = filtered_df.to_csv(index=False).encode("utf-8")
+
         st.download_button(
             "Download Hasil CSV",
             csv,
@@ -1098,12 +1189,15 @@ if result:
             "text/csv",
             use_container_width=True,
         )
+
 else:
     st.markdown(
         """
         <div class="glass-card" style="padding:1.25rem; margin-top:1rem;">
             <strong>Belum ada hasil analisis.</strong><br>
-            <span class="small-muted">Masukkan link aplikasi, pilih jumlah data, lalu tekan tombol analisis untuk menampilkan dashboard.</span>
+            <span class="small-muted">
+                Masukkan link aplikasi, pilih jumlah data, lalu tekan tombol analisis untuk menampilkan dashboard.
+            </span>
         </div>
         """,
         unsafe_allow_html=True,
